@@ -1,0 +1,208 @@
+
+
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Form with Local Storage</title>
+
+  <!-- Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+  <script>
+    // Replace these with your own Supabase project credentials
+    const SUPABASE_URL = 'https://qgogttuweaplxelmorkx.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFnb2d0dHV3ZWFwbHhlbG1vcmt4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM1NDQ0ODYsImV4cCI6MjA2OTEyMDQ4Nn0.NY1S4g4mlnwdX3Jltd7Ifr-5t9I0GTHu6ID0oZ6u5OQ';
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    console.log(client);
+    
+  </script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f4f7;
+      padding: 30px;
+    }
+    .form-container, .table-container {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    input {
+      width: 100%;
+      padding: 5px;
+      margin: 10px 0;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+    .password-wrapper {
+      position: relative;
+    }
+    .password-wrapper input {
+      padding-right: 5px;
+    }
+    .toggle-password {
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      font-size: 18px;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 10px 5px;
+      border: none;
+      background-color: #007BFF;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    table {
+      width: 100%;
+      margin-top: 20px;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      text-align: center;
+    }
+    th {
+      background-color: #007BFF;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="form-container">
+    <h2>User Form</h2>
+    <input type="text" id="name" placeholder="Enter Name" />
+    
+    <input type="email" id="email" placeholder="Enter Email" />
+
+    <div class="password-wrapper">
+      <input type="password" id="password" placeholder="Enter Password" />
+      <span id="togglePassword" class="toggle-password">👁️</span>
+    </div>
+
+    <button onclick="submitData()">Submit</button>
+    <button onclick="showData()">Show Data</button>
+  </div></br>
+
+  <div class="table-container">
+    <h2>Stored Users</h2>
+    <table id="userTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Password</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    let editIndex = -1;
+
+    function getData() {
+      return JSON.parse(localStorage.getItem("users")) || [];
+    }
+
+    function saveData(data) {
+      localStorage.setItem("users", JSON.stringify(data));
+    }
+
+    function submitData() {
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!name || !email || !password) {
+        alert("Please fill all fields");
+        return;
+      }
+
+      let users = getData();
+
+      if (editIndex === -1) {
+        users.push({ name, email, password });
+        alert("User added successfully!");
+      } else {
+        users[editIndex] = { name, email, password };
+        alert("User updated successfully!");
+        editIndex = -1;
+      }
+
+      saveData(users);
+      clearForm();
+      showData();
+    }
+
+    function showData() {
+      const users = getData();
+      const tbody = document.querySelector("#userTable tbody");
+      tbody.innerHTML = "";
+
+      users.forEach((user, index) => {
+        const row = `<tr>
+          <td>${user.name}</td>
+          <td>${user.email}</td>
+          <td>${'*'.repeat(user.password.length)}</td>
+          <td>
+            <button onclick="editUser(${index})">Edit</button>
+            <button onclick="deleteUser(${index})">Delete</button>
+          </td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function editUser(index) {
+      const user = getData()[index];
+      document.getElementById("name").value = user.name;
+      document.getElementById("email").value = user.email;
+      document.getElementById("password").value = user.password;
+      editIndex = index;
+    }
+
+    function deleteUser(index) {
+      let users = getData();
+      if (confirm("Are you sure you want to delete this user?")) {
+        users.splice(index, 1);
+        saveData(users);
+        showData();
+      }
+    }
+
+    function clearForm() {
+      document.getElementById("name").value = "";
+      document.getElementById("email").value = "";
+      document.getElementById("password").value = "";
+    }
+
+    // 👁️ Show/Hide Password Toggle
+    const passwordInput = document.getElementById("password");
+    const togglePassword = document.getElementById("togglePassword");
+
+    togglePassword.addEventListener("click", () => {
+      const type = passwordInput.getAttribute("type") === "password" ? "text" : "password";
+      passwordInput.setAttribute("type", type);
+      togglePassword.textContent = type === "password" ? "👁️" : "🙈";
+    });
+
+    window.onload = showData;
+  </script>
+
+</body>
+</html>
